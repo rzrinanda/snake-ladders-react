@@ -24,12 +24,14 @@ Commands once dependencies are installed:
 
 ## Locked Architecture and Configuration
 
-All game rules and data live in a single typed configuration object outside engine logic and UI components.
+All game rules and data live in a single typed configuration object outside domain logic and UI components. The codebase follows Clean Architecture with four layers and unique directory names across `src/` and `tests/`:
 
-- src/config/gameConfig.json stores the default JSON config.
-- src/engine/config.ts exports GameConfig types and validateConfig.
-- src/App.tsx accepts an optional config prop and defaults to validated gameConfig.json.
-- Pure engine modules in src/engine must have zero React imports.
+- `src/domain/`: Pure game entities, board math, config parsing/validation (`src/domain/config/`), game mechanics (`src/domain/mechanics/`), and `applyMove`. Zero React imports and zero JSON/infrastructure imports.
+- `src/application/`: Session setup (`setupGame`), `gameReducer`, and state selectors (`getLastMove`, `getLastJump`, `getStatusType`, `getFormattedPosition`). Zero React imports; depends only on `src/domain`.
+- `src/infrastructure/`: `gameConfig.json` default data and `defaultConfig.ts` loader bridging JSON into `parseRawGameConfig`.
+- `src/ui/`: `App.tsx`, `App.css`, pure text presenters (`src/ui/presenters/`), `useGameSession` hook (`src/ui/hooks/`), and React components (`src/ui/components/`).
+- `src/main.tsx`: Composition root injecting `defaultGameConfig` from `src/infrastructure/defaultConfig.ts` into `App`.
+- `MoveRecord` stores structured move facts (`turn`, `roll`, `from`, `landedOn`, `to`, `bounced`, `jumps`, `outcome`) and `GameState` stores `{ position, status, history }`; display text is formatted by `src/ui/presenters/moveMessagePresenter.ts` and `src/ui/presenters/rulesPresenter.ts`.
 
 ```ts
 export type OvershootPolicy = 'exact' | 'bounce' | 'clamp';
@@ -49,10 +51,10 @@ export interface GameConfig {
   overshootPolicy: OvershootPolicy;
   allowChainedJumps: boolean;
   maxChainedJumps?: number;
-  snakesAndLadders: readonly [number, number][];
+  snakesAndLadders: readonly (readonly [number, number])[];
   positionFormat: {
     rules: readonly DivisibilityRule[];
-    exactOverrides: Readonly<Record<number, string>>;
+    exactOverrides: Readonly<Record<string, string>>;
   };
   gameRules?: readonly string[];
 }
@@ -173,41 +175,63 @@ Default gameConfig.json values:
 
 ## Target Folder Structure
 
-```
+```text
 docs/
   PROJECT_PLAN.md
 src/
-  config/
-    gameConfig.json
-  engine/
+  domain/
     types.ts
-    config.ts
     board.ts
-    formatter.ts
-    validation.ts
     game.ts
-    rules.ts
-  components/
-    Board.tsx
-    Cell.tsx
-    MoveControls.tsx
-    PositionDisplay.tsx
-    MoveHistory.tsx
-    RulesDialog.tsx
-  App.tsx
-  App.css
+    index.ts
+    config/
+      parseConfig.ts
+      validateConfig.ts
+    mechanics/
+      overshootPolicy.ts
+      resolveJumps.ts
+      diceValidation.ts
+      positionFormatter.ts
+  application/
+    setupGame.ts
+    gameReducer.ts
+    selectors.ts
+    index.ts
+  infrastructure/
+    gameConfig.json
+    defaultConfig.ts
+  ui/
+    App.tsx
+    App.css
+    presenters/
+      moveMessagePresenter.ts
+      rulesPresenter.ts
+    hooks/
+      useGameSession.ts
+    components/
+      Board.tsx
+      Cell.tsx
+      MoveControls.tsx
+      PositionDisplay.tsx
+      MoveHistory.tsx
+      RulesDialog.tsx
   main.tsx
 tests/
   setup.ts
-  config.test.ts
-  board.test.ts
-  formatter.test.ts
-  validation.test.ts
-  game.test.ts
-  rules.test.ts
-  App.config.test.tsx
-  App.rules.test.tsx
-  App.test.tsx
+  unit/
+    board.test.ts
+    config.test.ts
+    formatter.test.ts
+    game.test.ts
+    validation.test.ts
+    setupGame.test.ts
+    selectors.test.ts
+    presenters.test.ts
+  integration/
+    App.config.test.tsx
+    App.rules.test.tsx
+    App.test.tsx
+README.md
 ```
 
 ## Sprint Plan (15 hours planned, 5 hours buffer)
@@ -253,19 +277,22 @@ tests/
 - Live browser QA verified: desktop 1280x800, mobile 375x667 and 320x568 with zero pawn overlap and zero page-level overflow, keyboard-only end-to-end flow, live gameConfig.json edit check (restored to locked defaults), and zero browser console errors.
 - Done criteria: Verified with npm run typecheck, npm run test:run (9 test files, 83 tests passing), npm run build, and zero React imports inside src/engine.
 
-### Sprint 5: Final checks and documentation (2 hours)
+### Sprint 5: Final checks and documentation (2 hours) [Completed]
+- Refactored codebase to Clean Architecture (Option 3) with unique folder names (`src/domain`, `src/application`, `src/infrastructure`, `src/ui`, `tests/unit`, `tests/integration`), passing all regression tests and architecture boundary checks (11 test files, 95 tests passing).
 - Run npm run typecheck, npm run test:run, and npm run build.
-- Write README.md with setup, test, build, zip instructions, locked rules, config schema, and folder structure.
-- Verify clean workspace ready to zip (excluding node_modules and dist).
+- Write README.md with setup, test, build, zip instructions, Clean Architecture overview, locked rules, config schema, and folder structure.
+- Verify clean workspace ready to zip (excluding node_modules, dist, .git, and *.tsbuildinfo).
 
 ## Current Status
 
 Completed in /Users/rzrinanda/Projects/Snake-Ladder:
 - Base scaffold files and npm install
-- Sprint 1: Project setup and pure engine core (src/config/gameConfig.json, src/engine/*)
-- Sprint 2: Engine unit tests (tests/config.test.ts, board.test.ts, formatter.test.ts, validation.test.ts, game.test.ts)
-- Sprint 3: Functional React UI, status jump colors, input focus retention, config resilience fixes, config-driven RulesDialog with src/engine/rules.ts, tests/rules.test.ts, tests/App.config.test.tsx, and tests/App.rules.test.tsx
-- Sprint 4: Full UI integration tests in tests/App.test.tsx, expanded engine and RulesDialog regression tests, keyboard focus handoff, mobile pawn overlap fix, QA finding fixes (MAX_BOARD_SIZE=50, maxChainedJumps default 2, per-hop jump logging, overshootPolicy defaulting to exact via resolveOvershootPolicy, safe circular formatting, unused MoveOutcome removal), and live browser QA (verified with npm run typecheck, npm run test:run with 9 files and 83 tests passing, and npm run build)
+- Sprint 1: Project setup and pure engine core
+- Sprint 2: Engine unit tests
+- Sprint 3: Functional React UI, status jump colors, input focus retention, config resilience fixes, config-driven RulesDialog
+- Sprint 4: Full UI integration tests, expanded engine and RulesDialog regression tests, keyboard focus handoff, mobile pawn overlap fix, QA finding fixes, and live browser QA
+- Pre-Sprint 5 Clean Architecture refactor (Option 3): layered `src/domain`, `src/application`, `src/infrastructure`, and `src/ui` with unique directory names, pure `MoveRecord`/`GameState`, overshoot strategy map, `useGameSession` hook, pure `RulesDialog`, and `tests/unit` + `tests/integration` (11 files, 95 tests passing)
+- Sprint 5: Final verification, `README.md`, updated `docs/PROJECT_PLAN.md`, and standalone clean zip verification
 
 Pending:
-- Sprint 5: Final checks, README.md, and clean zip verification
+- None
