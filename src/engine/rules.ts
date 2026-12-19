@@ -1,4 +1,8 @@
-import { DEFAULT_MAX_CHAINED_JUMPS, resolveOvershootPolicy } from './config';
+import {
+  DEFAULT_MAX_CHAINED_JUMPS,
+  MIN_CHAINED_JUMPS,
+  resolveOvershootPolicy,
+} from './config';
 import type { GameConfig } from './types';
 
 function getWinningRule(
@@ -47,7 +51,7 @@ export function buildGameRules(config: GameConfig): string[] {
 
   if (config.allowChainedJumps) {
     const maxJumps = config.maxChainedJumps ?? DEFAULT_MAX_CHAINED_JUMPS;
-    if (Number.isSafeInteger(maxJumps) && maxJumps >= 2) {
+    if (Number.isSafeInteger(maxJumps) && maxJumps >= MIN_CHAINED_JUMPS) {
       autoRules.push(
         `If you land on a jump that leads to another jump, chained jumps continue automatically (up to ${maxJumps} jumps per move).`
       );

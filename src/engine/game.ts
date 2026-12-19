@@ -1,4 +1,8 @@
-import { DEFAULT_MAX_CHAINED_JUMPS, resolveOvershootPolicy } from './config';
+import {
+  DEFAULT_MAX_CHAINED_JUMPS,
+  MIN_CHAINED_JUMPS,
+  resolveOvershootPolicy,
+} from './config';
 import type {
   GameAction,
   GameConfig,
@@ -79,9 +83,9 @@ export function applyMove(
 
   if (config.allowChainedJumps) {
     const maxJumps = config.maxChainedJumps ?? DEFAULT_MAX_CHAINED_JUMPS;
-    if (!Number.isSafeInteger(maxJumps) || maxJumps < 2) {
+    if (!Number.isSafeInteger(maxJumps) || maxJumps < MIN_CHAINED_JUMPS) {
       throw new Error(
-        `maxChainedJumps must be a safe integer >= 2 when allowChainedJumps is true, received ${maxJumps}`
+        `maxChainedJumps must be a safe integer >= ${MIN_CHAINED_JUMPS} when allowChainedJumps is true, received ${maxJumps}`
       );
     }
     const visited = new Set<number>();

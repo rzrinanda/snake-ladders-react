@@ -2,7 +2,9 @@ import rawGameConfig from '../config/gameConfig.json';
 import { MAX_BOARD_SIZE } from './board';
 import type { GameConfig, OvershootPolicy } from './types';
 
-export const DEFAULT_MAX_CHAINED_JUMPS = 2;
+export const MIN_SINGLE_JUMP = 1;
+export const MIN_CHAINED_JUMPS = 2;
+export const DEFAULT_MAX_CHAINED_JUMPS = MIN_CHAINED_JUMPS;
 
 export function resolveOvershootPolicy(policy?: unknown): OvershootPolicy {
   if (policy === 'bounce' || policy === 'clamp') {
@@ -106,7 +108,7 @@ export function validateConfig(config: GameConfig): number {
   }
 
   if (config.maxChainedJumps !== undefined) {
-    const minAllowed = config.allowChainedJumps ? 2 : 1;
+    const minAllowed = config.allowChainedJumps ? MIN_CHAINED_JUMPS : MIN_SINGLE_JUMP;
     if (!Number.isSafeInteger(config.maxChainedJumps) || config.maxChainedJumps < minAllowed) {
       throw new Error(
         `maxChainedJumps must be a safe integer >= ${minAllowed}, received ${config.maxChainedJumps}`
