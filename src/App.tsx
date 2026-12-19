@@ -118,7 +118,15 @@ export function App({ config = defaultGameConfig }: AppProps) {
       const validatedTotalSquares = validateConfig(config);
       const map = buildJumpMap(config.snakesAndLadders);
       const boardCells = generateBoardCells(config.boardSize, map);
-      const configKey = JSON.stringify(config);
+      const configKey = JSON.stringify({
+        boardSize: config.boardSize,
+        startPosition: config.startPosition,
+        dice: config.dice,
+        overshootPolicy: config.overshootPolicy,
+        allowChainedJumps: config.allowChainedJumps,
+        snakesAndLadders: config.snakesAndLadders,
+        positionFormat: config.positionFormat,
+      });
       return {
         valid: true,
         totalSquares: validatedTotalSquares,
@@ -138,9 +146,7 @@ export function App({ config = defaultGameConfig }: AppProps) {
     <div className="app">
       <header className="app-header">
         <h1>Snake and Ladders</h1>
-        {setup.valid && (
-          <RulesDialog config={config} totalSquares={setup.totalSquares} />
-        )}
+        {setup.valid && <RulesDialog config={config} />}
       </header>
       <main className="game-layout">
         {!setup.valid ? (

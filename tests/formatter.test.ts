@@ -71,4 +71,14 @@ describe('formatPosition', () => {
     expect(() => formatPosition(2.5, rules, exactOverrides)).toThrow(/integer/i);
     expect(() => formatPosition(Number.NaN, rules, exactOverrides)).toThrow(/integer/i);
   });
+
+  it('normalizes -0, ignores prototype keys on exactOverrides, and formats high-combination squares', () => {
+    expect(formatPosition(-0, rules, exactOverrides)).toBe('0');
+    expect(formatPosition(105, rules, exactOverrides)).toBe('foobarjazz');
+    expect(formatPosition(180, rules, exactOverrides)).toBe('foobazbarhuzz');
+    expect(formatPosition(1260, rules, exactOverrides)).toBe('foobazbarjazzhuzz');
+
+    const inherited = Object.create({ '3': 'inherited' }) as Record<string, string>;
+    expect(formatPosition(3, rules, inherited)).toBe('foo');
+  });
 });

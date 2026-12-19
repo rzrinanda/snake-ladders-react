@@ -181,6 +181,7 @@ src/
     formatter.ts
     validation.ts
     game.ts
+    rules.ts
   components/
     Board.tsx
     Cell.tsx
@@ -198,6 +199,7 @@ tests/
   formatter.test.ts
   validation.test.ts
   game.test.ts
+  rules.test.ts
   App.config.test.tsx
   App.rules.test.tsx
   App.test.tsx
@@ -231,12 +233,12 @@ tests/
 - MoveControls.tsx: labeled text box (type="text"), Move button, Enter submit, inline error alert, status message styled green on ladder climb, red on snake slide, and blue by default, Reset button, clear input only on valid move, and keep focus on dice-input after Move submission.
 - PositionDisplay.tsx: formatted position below the board, square metadata, plus win banner when status is won.
 - MoveHistory.tsx: turn list with roll, start square, jump/overshoot note, and end square, plus empty state.
-- RulesDialog.tsx: compact info-colored superscript "?" badge beside the title (with expanded tap area) opening an accessible native modal dialog with closedby="any", light-dismiss pointer fallback, visible Close button, and dynamic config-driven rules copy (starting position, dice range, green ladders and red snakes, overshoot/win policy, and formatted position display).
-- App.tsx: optional config prop defaulting to validated gameConfig.json, keyed GameView so config changes reset state cleanly without stale or out-of-bounds positions, and try/catch validation rendering a readable role="alert" error banner on invalid config instead of crashing.
-- config.ts hardening: parseRawGameConfig handles empty snakesAndLadders arrays without TypeScript never[] errors and preserves tuple lengths; validateConfig validates jump tuple length 2 and exactOverrides keys and values.
-- App.css and main.tsx: minimal functional styling, clear borders, red/green jump and status colors, pawn highlight, config error banner, responsive modal dialog styles, and mobile overflow safety.
-- Regression tests: expanded tests/config.test.ts, tests/App.config.test.tsx, and tests/App.rules.test.tsx.
-- Done criteria: Playable in browser with zero console errors; verified with npm run typecheck, npm run test:run (8 test files, 58 tests passing), and npm run build.
+- RulesDialog.tsx: compact info-colored superscript "?" badge beside the title (with expanded tap area) opening an accessible native modal dialog with closedby="any", light-dismiss pointer fallback, visible Close button, and rules rendered from src/engine/rules.ts buildGameRules(config) (auto-generated starting position, dice range, overshoot/win policy, and optional chained-jumps rule plus config.gameRules entries supporting {{startPosition}}, {{diceMin}}, {{diceMax}}, {{boardSize}}, and {{totalSquares}} tokens).
+- App.tsx: optional config prop defaulting to validated gameConfig.json, keyed GameView so gameplay config changes reset state cleanly without stale or out-of-bounds positions (while excluding gameRules from configKey so rule-text edits keep active games intact), and try/catch validation rendering a readable role="alert" error banner on invalid config instead of crashing.
+- config.ts hardening: parseRawGameConfig handles empty snakesAndLadders and gameRules arrays without TypeScript never[] errors and preserves tuple lengths; validateConfig validates jump tuple length 2, exactOverrides keys and values, and optional gameRules non-empty string entries.
+- App.css and main.tsx: minimal functional styling, clear borders, red/green jump and status colors, pawn highlight, config error banner, responsive modal dialog styles with overflow-wrap: break-word on rules-list, and mobile overflow safety.
+- Regression tests: expanded tests/config.test.ts, tests/rules.test.ts, tests/App.config.test.tsx, and tests/App.rules.test.tsx.
+- Done criteria: Playable in browser with zero console errors; verified with npm run typecheck, npm run test:run (9 test files, 68 tests passing), and npm run build.
 
 ### Sprint 4: Integration tests and QA (3 hours) [Completed]
 - tests/App.test.tsx (12 integration tests): serpentine DOM order (100 top-left, 91 top-right, 1 bottom-left, 10 bottom-right), initial state 0 with no highlighted cell, valid move updates highlight and formatted display, multi-rule divisibility concatenation (foobaz, foobazjazz, bazbar), ladder climb 2 to 38 and snake slide 16 to 6 final-square consistency, invalid input rejection (03, 0, 7, 2.5, empty) preserving state and input text, Enter key submit with whitespace trimming, overshoot past 100 staying put without winning, exact win on 100 displaying bazbar with disabled input/Move and focus handoff to Reset, Reset returning to 0 and focusing input, custom config variations, rerender state reset, and invalid config alert banner.
@@ -257,8 +259,8 @@ Completed in /Users/rzrinanda/Projects/Snake-Ladder:
 - Base scaffold files and npm install
 - Sprint 1: Project setup and pure engine core (src/config/gameConfig.json, src/engine/*)
 - Sprint 2: Engine unit tests (tests/config.test.ts, board.test.ts, formatter.test.ts, validation.test.ts, game.test.ts)
-- Sprint 3: Functional React UI, status jump colors, input focus retention, config resilience fixes, RulesDialog, tests/App.config.test.tsx, and tests/App.rules.test.tsx
-- Sprint 4: Full UI integration tests in tests/App.test.tsx, expanded engine and RulesDialog regression tests, keyboard focus handoff, mobile pawn overlap fix, and live browser QA (verified with npm run typecheck, npm run test:run with 8 files and 62 tests passing, and npm run build)
+- Sprint 3: Functional React UI, status jump colors, input focus retention, config resilience fixes, config-driven RulesDialog with src/engine/rules.ts, tests/rules.test.ts, tests/App.config.test.tsx, and tests/App.rules.test.tsx
+- Sprint 4: Full UI integration tests in tests/App.test.tsx, expanded engine and RulesDialog regression tests, keyboard focus handoff, mobile pawn overlap fix, and live browser QA (verified with npm run typecheck, npm run test:run with 9 files and 68 tests passing, and npm run build)
 
 Pending:
 - Sprint 5: Final checks, README.md, and clean zip verification

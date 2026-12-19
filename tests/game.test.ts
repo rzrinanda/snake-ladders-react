@@ -237,4 +237,106 @@ describe('game engine', () => {
       history: [],
     });
   });
+
+  it('wins directly via a ladder or chained jump landing on totalSquares', () => {
+    const ladderWinConfig: GameConfig = {
+      ...defaultGameConfig,
+      snakesAndLadders: [[95, 100]],
+    };
+    const ladderWinMap = buildJumpMap(ladderWinConfig.snakesAndLadders);
+    const ladderWin = applyMove(stateAt(94), 1, ladderWinConfig, ladderWinMap);
+
+    expect(ladderWin.position).toBe(100);
+    expect(ladderWin.status).toBe('won');
+    expect(ladderWin.history[0]).toMatchObject({
+      landedOn: 95,
+      to: 100,
+      outcome: 'won',
+      jump: { from: 95, to: 100, type: 'ladder' },
+    });
+    expect(ladderWin.lastMessage).toContain('Climbed ladder to 100.');
+    expect(ladderWin.lastMessage).toContain('won!');
+
+    const chainedWinConfig: GameConfig = {
+      ...defaultGameConfig,
+      allowChainedJumps: true,
+      snakesAndLadders: [
+        [2, 50],
+        [50, 100],
+      ],
+    };
+    const chainedWinMap = buildJumpMap(chainedWinConfig.snakesAndLadders);
+    const chainedWin = applyMove(
+      createInitialState(chainedWinConfig),
+      2,
+      chainedWinConfig,
+      chainedWinMap
+    );
+    expect(chainedWin.position).toBe(100);
+    expect(chainedWin.status).toBe('won');
+    expect(chainedWin.history[0].outcome).toBe('won');
+  });
+
+  it('does not trigger a snake on exact overshoot while standing on a snake source', () => {
+    const startOnSnake = stateAt(99);
+    const next = applyMove(startOnSnake, 2, defaultGameConfig, defaultJumpMap);
+
+    expect(next.position).toBe(99);
+    expect(next.status).toBe('playing');
+    expect(next.history[0]).toMatchObject({
+      from: 99,
+      landedOn: 99,
+      to: 99,
+      jump: null,
+      outcome: 'overshoot',
+    });
+  });
+
+  it('clamps extreme bounce to square 1 and handles bounce onto a winning ladder', () => {
+    const tinyBounceConfig: GameConfig = {
+      ...defaultGameConfig,
+      boardSize: 2,
+      dice: { min: 1, max: 10 },
+      overshootPolicy: 'bounce',
+      snakesAndLadders: [[1, 4]],
+    };
+    const tinyMap = buildJumpMap(tinyBounceConfig.snakesAndLadders);
+    const next = applyMove(stateAt(3), 10, tinyBounceConfig, tinyMap);
+
+    expect(next.position).toBe(4);
+    expect(next.status).toBe('won');
+    expect(next.history[0]).toMatchObject({
+      landedOn: 1,
+      to: 4,
+      outcome: 'won',
+    });
+  });
+
+  it('terminates safely on cyclic jumps when applyMove is called directly and preserves immutability', () => {
+    const cyclicConfig: GameConfig = {
+      ...defaultGameConfig,
+      allowChainedJumps: true,
+      snakesAndLadders: [
+        [2, 10],
+        [10, 2],
+      ],
+    };
+    const cyclicMap = buildJumpMap(cyclicConfig.snakesAndLadders);
+    const initial = createInitialState(cyclicConfig);
+    const next = applyMove(initial, 2, cyclicConfig, cyclicMap);
+
+    expect(next.position).toBe(2);
+    expect(next.status).toBe('playing');
+    expect(initial.position).toBe(0);
+    expect(initial.history).toHaveLength(0);
+  });
+
+  it('uses numeric square equality for win detection so bazbar squares below 100 do not win', () => {
+    for (const square of [20, 40, 80]) {
+      const noJumpMap = buildJumpMap([]);
+      const next = applyMove(stateAt(square - 1), 1, defaultGameConfig, noJumpMap);
+      expect(next.position).toBe(square);
+      expect(next.status).toBe('playing');
+    }
+  });
 });

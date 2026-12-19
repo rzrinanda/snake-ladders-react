@@ -72,4 +72,29 @@ describe('board geometry', () => {
     expect(() => getSquareCoordinates(101, 10)).toThrow(/between 1 and 100/i);
     expect(() => getSquareCoordinates(2.5, 10)).toThrow(/integer/i);
   });
+
+  it('rejects invalid boardSize values in all geometry helpers', () => {
+    const emptyMap = new Map();
+    for (const invalidSize of [-10, 0, 1, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => getSquareIndex(0, 0, invalidSize)).toThrow(/boardSize/);
+      expect(() => getSquareCoordinates(1, invalidSize)).toThrow(/boardSize/);
+      expect(() => generateBoardCells(invalidSize, emptyMap)).toThrow(/boardSize/);
+    }
+  });
+
+  it('handles minimum 2x2 even board and ignores out-of-board jump map keys', () => {
+    const jumpMap = buildJumpMap([
+      [1, 3],
+      [99, 50],
+    ]);
+    const cells = generateBoardCells(2, jumpMap);
+
+    expect(cells.map((cell) => cell.index)).toEqual([4, 3, 1, 2]);
+    expect(cells.find((cell) => cell.index === 1)?.jump).toEqual({
+      from: 1,
+      to: 3,
+      type: 'ladder',
+    });
+    expect(cells.filter((cell) => cell.jump !== null)).toHaveLength(1);
+  });
 });

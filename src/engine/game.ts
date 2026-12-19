@@ -63,8 +63,10 @@ export function applyMove(
     if (config.overshootPolicy === 'bounce') {
       landedOn = Math.max(1, totalSquares - (rawTarget - totalSquares));
       bounced = true;
-    } else {
+    } else if (config.overshootPolicy === 'clamp') {
       landedOn = totalSquares;
+    } else {
+      throw new Error(`Invalid overshootPolicy: ${String(config.overshootPolicy)}`);
     }
   }
 

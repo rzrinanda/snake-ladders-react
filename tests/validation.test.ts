@@ -31,6 +31,15 @@ describe('validateDiceInput', () => {
       'abc',
       '1e1',
       '1 2',
+      '9007199254740992',
+      '0x3',
+      '0o3',
+      '0b11',
+      '1_0',
+      '３',
+      '٣',
+      '³',
+      '3\u200B',
     ];
 
     for (const raw of invalidInputs) {

@@ -23,6 +23,7 @@ export interface GameConfig {
   allowChainedJumps: boolean;
   snakesAndLadders: readonly (readonly [number, number])[];
   positionFormat: PositionFormatConfig;
+  gameRules?: readonly string[];
 }
 
 export type JumpType = 'snake' | 'ladder';

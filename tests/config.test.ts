@@ -213,4 +213,81 @@ describe('validateConfig', () => {
       expect(() => validateConfig(cfg)).toThrow(/exactOverrides/);
     }
   });
+
+  it('validates optional gameRules arrays and entries', () => {
+    const emptyRules = parseRawGameConfig({
+      ...defaultGameConfig,
+      gameRules: [] as never[],
+    });
+    expect(emptyRules.gameRules).toEqual([]);
+    expect(validateConfig(emptyRules)).toBe(100);
+
+    const omittedRules = makeConfig({ gameRules: undefined });
+    expect(validateConfig(omittedRules)).toBe(100);
+
+    const customRules = parseRawGameConfig({
+      ...defaultGameConfig,
+      gameRules: ['Custom rule one.', 'Custom rule two.'],
+    });
+    expect(validateConfig(customRules)).toBe(100);
+
+    for (const invalidGameRules of [null, 'not-an-array', {}, [123], [''], ['   ']]) {
+      const cfg = parseRawGameConfig({
+        ...defaultGameConfig,
+        gameRules: invalidGameRules,
+      });
+      expect(() => validateConfig(cfg)).toThrow(/gameRules/);
+    }
+  });
+
+  it('rejects whitespace-only format labels, safe-integer overflows, and cyclic chains', () => {
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          positionFormat: {
+            rules: [{ divisor: 3, label: '   ' }],
+            exactOverrides: {},
+          },
+        })
+      )
+    ).toThrow(/label/);
+
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          positionFormat: {
+            rules: defaultGameConfig.positionFormat.rules,
+            exactOverrides: { '9': '   ' },
+          },
+        })
+      )
+    ).toThrow(/exactOverrides/);
+
+    expect(() =>
+      validateConfig(makeConfig({ boardSize: 100_000_000 }))
+    ).toThrow(/safe integer/i);
+
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          dice: { min: 1, max: Number.MAX_SAFE_INTEGER + 2 },
+        })
+      )
+    ).toThrow(/dice/i);
+
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          allowChainedJumps: true,
+          snakesAndLadders: [
+            [2, 10],
+            [10, 2],
+          ],
+        })
+      )
+    ).toThrow(/Cyclic jump chain/);
+
+    expect(() => validateConfig(parseRawGameConfig(null))).toThrow(/object/i);
+    expect(() => validateConfig(parseRawGameConfig([]))).toThrow(/object/i);
+  });
 });

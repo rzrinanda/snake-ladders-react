@@ -1,22 +1,12 @@
 import { useEffect, useId, useRef, type MouseEvent } from 'react';
+import { buildGameRules } from '../engine/rules';
 import type { GameConfig } from '../engine/types';
 
 export interface RulesDialogProps {
   config: GameConfig;
-  totalSquares: number;
 }
 
-function getWinningRule(totalSquares: number, overshootPolicy: GameConfig['overshootPolicy']): string {
-  if (overshootPolicy === 'bounce') {
-    return `Reach square ${totalSquares} to win. If your roll goes past ${totalSquares}, your pawn bounces back by the extra spaces.`;
-  }
-  if (overshootPolicy === 'clamp') {
-    return `Reach square ${totalSquares} to win. Any roll past ${totalSquares} lands directly on square ${totalSquares}.`;
-  }
-  return `You must land on square ${totalSquares} with an exact roll to win. If your roll goes past ${totalSquares}, your pawn stays on its current square.`;
-}
-
-export function RulesDialog({ config, totalSquares }: RulesDialogProps) {
+export function RulesDialog({ config }: RulesDialogProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -87,12 +77,7 @@ export function RulesDialog({ config, totalSquares }: RulesDialogProps) {
     };
   }, []);
 
-  const startingRule =
-    config.startPosition === 0
-      ? 'Your pawn starts off the board at square 0 before your first move.'
-      : `Your pawn starts on square ${config.startPosition}.`;
-
-  const winningRule = getWinningRule(totalSquares, config.overshootPolicy);
+  const rules = buildGameRules(config);
 
   return (
     <>
@@ -115,20 +100,9 @@ export function RulesDialog({ config, totalSquares }: RulesDialogProps) {
           Game Rules
         </h1>
         <ul className="rules-list">
-          <li>{startingRule}</li>
-          <li>
-            Enter a whole number from {config.dice.min} to {config.dice.max}, then click Move or
-            press Enter.
-          </li>
-          <li>
-            Landing on a square with a green number climbs up to that square. Landing on a square
-            with a red number slides down to that square.
-          </li>
-          <li>{winningRule}</li>
-          <li>
-            Your current position appears below the board using the configured word rules. Click
-            Reset at any time to restart at square {config.startPosition}.
-          </li>
+          {rules.map((rule, index) => (
+            <li key={`${index}-${rule}`}>{rule}</li>
+          ))}
         </ul>
         <form method="dialog" className="rules-dialog-actions">
           <button

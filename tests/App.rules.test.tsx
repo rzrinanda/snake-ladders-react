@@ -186,4 +186,53 @@ describe('RulesDialog', () => {
     expect(screen.queryByRole('button', { name: 'Game rules' })).not.toBeInTheDocument();
     expect(container.querySelector('dialog.rules-dialog')).not.toBeInTheDocument();
   });
+
+  it('renders custom gameRules from config including placeholders and duplicate text', async () => {
+    const user = userEvent.setup();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const customRulesConfig: GameConfig = {
+        ...defaultGameConfig,
+        boardSize: 6,
+        snakesAndLadders: [],
+        gameRules: [
+          'Play fair on all {{totalSquares}} squares.',
+          'Duplicate rule.',
+          'Duplicate rule.',
+        ],
+      };
+
+      render(<App config={customRulesConfig} />);
+      await user.click(screen.getByRole('button', { name: 'Game rules' }));
+
+      expect(screen.getByText('Play fair on all 36 squares.')).toBeInTheDocument();
+      expect(screen.getAllByText('Duplicate rule.')).toHaveLength(2);
+      expect(errorSpy).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('updates displayed gameRules without resetting an active game', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(<App config={defaultGameConfig} />);
+    const input = screen.getByLabelText(/dice roll/i);
+
+    await user.type(input, '2');
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    expect(screen.getByTestId('formatted-position')).toHaveTextContent('38');
+
+    const updatedRulesConfig: GameConfig = {
+      ...defaultGameConfig,
+      gameRules: ['Updated developer rule for {{totalSquares}} squares.'],
+    };
+    rerender(<App config={updatedRulesConfig} />);
+
+    expect(screen.getByTestId('formatted-position')).toHaveTextContent('38');
+    expect(container.querySelector('[data-square="38"]')).toHaveAttribute('data-active', 'true');
+    expect(screen.getByText(/Turn 1:/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Game rules' }));
+    expect(screen.getByText('Updated developer rule for 100 squares.')).toBeInTheDocument();
+  });
 });

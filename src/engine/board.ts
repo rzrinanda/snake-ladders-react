@@ -14,11 +14,23 @@ export function buildJumpMap(
   return jumpMap;
 }
 
+function assertValidBoardSize(boardSize: number): number {
+  if (!Number.isSafeInteger(boardSize) || boardSize < 2) {
+    throw new Error(`boardSize must be a safe integer >= 2, received ${boardSize}`);
+  }
+  const totalSquares = boardSize * boardSize;
+  if (!Number.isSafeInteger(totalSquares)) {
+    throw new Error(`boardSize ${boardSize} exceeds safe integer square count`);
+  }
+  return totalSquares;
+}
+
 export function getSquareIndex(
   row: number,
   col: number,
   boardSize: number
 ): number {
+  assertValidBoardSize(boardSize);
   if (!Number.isInteger(row) || !Number.isInteger(col)) {
     throw new Error(`row and col must be integers, received row=${row}, col=${col}`);
   }
@@ -39,7 +51,7 @@ export function getSquareCoordinates(
   square: number,
   boardSize: number
 ): { row: number; col: number } {
-  const totalSquares = boardSize * boardSize;
+  const totalSquares = assertValidBoardSize(boardSize);
   if (!Number.isInteger(square) || square < 1 || square > totalSquares) {
     throw new Error(
       `Square must be an integer between 1 and ${totalSquares}, received ${square}`
@@ -62,6 +74,7 @@ export function generateBoardCells(
   boardSize: number,
   jumpMap: ReadonlyMap<number, JumpInfo>
 ): BoardCell[] {
+  assertValidBoardSize(boardSize);
   const cells: BoardCell[] = [];
   for (let row = 0; row < boardSize; row += 1) {
     for (let col = 0; col < boardSize; col += 1) {

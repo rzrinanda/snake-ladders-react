@@ -18,10 +18,19 @@ export function parseRawGameConfig(raw: unknown): GameConfig {
       )
     : (rawJumps as unknown as GameConfig['snakesAndLadders']);
 
+  const rawGameRules = record.gameRules;
+  const gameRules =
+    rawGameRules === undefined
+      ? undefined
+      : Array.isArray(rawGameRules)
+        ? ([...rawGameRules] as unknown as readonly string[])
+        : (rawGameRules as unknown as GameConfig['gameRules']);
+
   return {
     ...(record as unknown as GameConfig),
     overshootPolicy: record.overshootPolicy as OvershootPolicy,
     snakesAndLadders,
+    ...(gameRules !== undefined ? { gameRules } : {}),
   };
 }
 
@@ -32,14 +41,17 @@ export function validateConfig(config: GameConfig): number {
     throw new Error('Game configuration must be an object');
   }
 
-  if (!Number.isInteger(config.boardSize) || config.boardSize < 2) {
+  if (!Number.isSafeInteger(config.boardSize) || config.boardSize < 2) {
     throw new Error(`boardSize must be an integer >= 2, received ${config.boardSize}`);
   }
 
   const totalSquares = config.boardSize * config.boardSize;
+  if (!Number.isSafeInteger(totalSquares)) {
+    throw new Error(`boardSize ${config.boardSize} exceeds safe integer square count`);
+  }
 
   if (
-    !Number.isInteger(config.startPosition) ||
+    !Number.isSafeInteger(config.startPosition) ||
     config.startPosition < 0 ||
     config.startPosition >= totalSquares
   ) {
@@ -53,7 +65,7 @@ export function validateConfig(config: GameConfig): number {
   }
 
   const { min, max } = config.dice;
-  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) {
+  if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 1 || max < min) {
     throw new Error(`Invalid dice range: min=${min}, max=${max}`);
   }
 
@@ -105,6 +117,19 @@ export function validateConfig(config: GameConfig): number {
         throw new Error(`Chained jump is not allowed: [${from}, ${to}] chains into ${to}`);
       }
     }
+  } else {
+    const jumpTargets = new Map<number, number>(destinations);
+    for (const [start] of destinations) {
+      const visited = new Set<number>([start]);
+      let next = jumpTargets.get(start);
+      while (next !== undefined) {
+        if (visited.has(next)) {
+          throw new Error(`Cyclic jump chain is not allowed starting at square ${start}`);
+        }
+        visited.add(next);
+        next = jumpTargets.get(next);
+      }
+    }
   }
 
   if (
@@ -123,10 +148,10 @@ export function validateConfig(config: GameConfig): number {
     if (!rule || typeof rule !== 'object' || Array.isArray(rule)) {
       throw new Error('Each divisibility rule must be an object');
     }
-    if (!Number.isInteger(rule.divisor) || rule.divisor < 1) {
+    if (!Number.isSafeInteger(rule.divisor) || rule.divisor < 1) {
       throw new Error(`Divisibility rule divisor must be an integer >= 1, received ${rule.divisor}`);
     }
-    if (typeof rule.label !== 'string' || rule.label.length === 0) {
+    if (typeof rule.label !== 'string' || rule.label.trim().length === 0) {
       throw new Error(`Divisibility rule label must be a non-empty string`);
     }
   }
@@ -142,10 +167,21 @@ export function validateConfig(config: GameConfig): number {
         `exactOverrides key must be a positive integer string, received "${key}"`
       );
     }
-    if (typeof value !== 'string' || value.length === 0) {
+    if (typeof value !== 'string' || value.trim().length === 0) {
       throw new Error(
         `exactOverrides value for key "${key}" must be a non-empty string`
       );
+    }
+  }
+
+  if (config.gameRules !== undefined) {
+    if (!Array.isArray(config.gameRules)) {
+      throw new Error('gameRules must be an array of non-empty strings');
+    }
+    for (const rule of config.gameRules) {
+      if (typeof rule !== 'string' || rule.trim().length === 0) {
+        throw new Error('Each entry in gameRules must be a non-empty string');
+      }
     }
   }
 

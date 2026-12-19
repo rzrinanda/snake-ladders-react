@@ -30,5 +30,9 @@
     "exactOverrides": {
       "9": "huzz"
     }
-  }
+  },
+  "gameRules": [
+    "Landing on a square with a green number climbs up to that square. Landing on a square with a red number slides down to that square.",
+    "Your current position appears below the board using the configured word rules. Click Reset at any time to restart at square {{startPosition}}."
+  ]
 }

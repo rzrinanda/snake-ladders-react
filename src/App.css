@@ -101,6 +101,7 @@ body {
   font-size: 0.95rem;
   color: #1e293b;
   text-align: left;
+  overflow-wrap: break-word;
 }
 
 .rules-dialog-actions {
