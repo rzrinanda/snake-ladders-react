@@ -108,18 +108,18 @@ Verified default outputs: `0 -> 0`, `3 -> foo`, `4 -> baz`, `5 -> bar`, `7 -> ja
 
 Default values live in `src/infrastructure/gameConfig.json`:
 
-| Field | Type | Default | Constraints |
-| --- | --- | --- | --- |
-| `boardSize` | `number` | `10` | Safe integer between `2` and `50` |
-| `startPosition` | `number` | `0` | Safe integer in `[0, boardSize^2 - 1]` |
-| `dice` | `{ min: number; max: number }` | `{ min: 1, max: 6 }` | Positive safe integers with `min <= max` |
-| `overshootPolicy` | `'exact' \| 'bounce' \| 'clamp'` | `'exact'` | Defaults to `'exact'` when omitted in raw JSON; invalid values throw |
-| `allowChainedJumps` | `boolean` | `false` | Must be a boolean |
-| `maxChainedJumps` | `number` (optional) | `2` | Safe integer `>= 2` when `allowChainedJumps` is `true`, `>= 1` otherwise |
-| `snakesAndLadders` | `[number, number][]` | 10 pairs | Tuples of length 2 in `1..totalSquares`; no self-loops, duplicates, or jumps from `totalSquares` |
-| `positionFormat.rules` | `{ divisor: number; label: string }[]` | 5 rules | `divisor >= 1` safe integer; non-empty `label` |
-| `positionFormat.exactOverrides` | `Record<string, string>` | `{ "9": "huzz" }` | Canonical positive integer string keys; non-empty string values |
-| `gameRules` | `string[]` (optional) | 2 rules | Non-empty strings; supports `{{startPosition}}`, `{{diceMin}}`, `{{diceMax}}`, `{{boardSize}}`, and `{{totalSquares}}` tokens |
+| Field                           | Type                                   | Default              | Constraints                                                                                                                   |
+| ------------------------------- | -------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `boardSize`                     | `number`                               | `10`                 | Safe integer between `2` and `50`                                                                                             |
+| `startPosition`                 | `number`                               | `0`                  | Safe integer in `[0, boardSize^2 - 1]`                                                                                        |
+| `dice`                          | `{ min: number; max: number }`         | `{ min: 1, max: 6 }` | Positive safe integers with `min <= max`                                                                                      |
+| `overshootPolicy`               | `'exact' \| 'bounce' \| 'clamp'`       | `'exact'`            | Defaults to `'exact'` when omitted in raw JSON; invalid values throw                                                          |
+| `allowChainedJumps`             | `boolean`                              | `false`              | Must be a boolean                                                                                                             |
+| `maxChainedJumps`               | `number` (optional)                    | `2`                  | Safe integer `>= 2` when `allowChainedJumps` is `true`, `>= 1` otherwise                                                      |
+| `snakesAndLadders`              | `[number, number][]`                   | 10 pairs             | Tuples of length 2 in `1..totalSquares`; no self-loops, duplicates, or jumps from `totalSquares`                              |
+| `positionFormat.rules`          | `{ divisor: number; label: string }[]` | 5 rules              | `divisor >= 1` safe integer; non-empty `label`                                                                                |
+| `positionFormat.exactOverrides` | `Record<string, string>`               | `{ "9": "huzz" }`    | Canonical positive integer string keys; non-empty string values                                                               |
+| `gameRules`                     | `string[]` (optional)                  | 2 rules              | Non-empty strings; supports `{{startPosition}}`, `{{diceMin}}`, `{{diceMax}}`, `{{boardSize}}`, and `{{totalSquares}}` tokens |
 
 Editing only `gameRules` updates the Rules dialog without resetting an active game because `gameRules` is excluded from `createGameplayConfigKey`.
 
@@ -128,7 +128,7 @@ Editing only `gameRules` updates the Rules dialog without resetting an active ga
 To package a standalone archive excluding build artifacts, dependencies, and git history:
 
 ```bash
-zip -r snake-ladder.zip . -x "node_modules/*" "dist/*" ".git/*" "*.tsbuildinfo" "*.DS_Store" "**/.DS_Store"
+zip -r snake-ladder.zip . -x "node_modules/*" "dist/*" ".git/*" "*.tsbuildinfo" "*.DS_Store" "**/.DS_Store" "docs/*"
 ```
 
 Verify the archive by extracting it to a new directory and running:
