@@ -1,3 +1,4 @@
+import { DEFAULT_MAX_CHAINED_JUMPS } from './config';
 import type {
   GameAction,
   GameConfig,
@@ -31,6 +32,14 @@ export function applyMove(
     throw new Error(`Roll must be an integer between ${min} and ${max}, received ${roll}`);
   }
 
+  if (
+    config.overshootPolicy !== 'exact' &&
+    config.overshootPolicy !== 'bounce' &&
+    config.overshootPolicy !== 'clamp'
+  ) {
+    throw new Error(`Invalid overshootPolicy: ${String(config.overshootPolicy)}`);
+  }
+
   const totalSquares = config.boardSize * config.boardSize;
   const from = state.position;
   const turn = state.history.length + 1;
@@ -40,55 +49,58 @@ export function applyMove(
   let bounced = false;
 
   if (rawTarget > totalSquares) {
-    if (config.overshootPolicy === 'exact') {
-      const message = `Move exceeds ${totalSquares}, staying on square ${from}.`;
-      const record: MoveRecord = {
-        turn,
-        roll,
-        from,
-        landedOn: from,
-        to: from,
-        jump: null,
-        outcome: 'overshoot',
-        message,
-      };
-      return {
-        position: from,
-        status: 'playing',
-        lastMessage: message,
-        history: [...state.history, record],
-      };
-    }
-
-    if (config.overshootPolicy === 'bounce') {
-      landedOn = Math.max(1, totalSquares - (rawTarget - totalSquares));
-      bounced = true;
-    } else if (config.overshootPolicy === 'clamp') {
-      landedOn = totalSquares;
-    } else {
-      throw new Error(`Invalid overshootPolicy: ${String(config.overshootPolicy)}`);
+    switch (config.overshootPolicy) {
+      case 'exact': {
+        const message = `Move exceeds ${totalSquares}, staying on square ${from}.`;
+        const record: MoveRecord = {
+          turn,
+          roll,
+          from,
+          landedOn: from,
+          to: from,
+          jump: null,
+          jumps: [],
+          outcome: 'overshoot',
+          message,
+        };
+        return {
+          position: from,
+          status: 'playing',
+          lastMessage: message,
+          history: [...state.history, record],
+        };
+      }
+      case 'bounce':
+        landedOn = Math.max(1, totalSquares - (rawTarget - totalSquares));
+        bounced = true;
+        break;
+      case 'clamp':
+        landedOn = totalSquares;
+        break;
     }
   }
 
   let to = landedOn;
-  let jump: JumpInfo | null = null;
+  const jumps: JumpInfo[] = [];
 
   if (config.allowChainedJumps) {
+    const maxJumps = config.maxChainedJumps ?? DEFAULT_MAX_CHAINED_JUMPS;
     const visited = new Set<number>();
-    while (jumpMap.has(to) && !visited.has(to)) {
+    while (jumps.length < maxJumps && jumpMap.has(to) && !visited.has(to)) {
       visited.add(to);
       const nextJump = jumpMap.get(to)!;
-      jump = nextJump;
+      jumps.push(nextJump);
       to = nextJump.to;
     }
   } else {
     const singleJump = jumpMap.get(landedOn) ?? null;
     if (singleJump) {
-      jump = singleJump;
+      jumps.push(singleJump);
       to = singleJump.to;
     }
   }
 
+  const jump = jumps.length > 0 ? jumps[jumps.length - 1] : null;
   const hasWon = to === totalSquares;
   let outcome: MoveOutcome = 'moved';
   if (hasWon) {
@@ -104,9 +116,9 @@ export function applyMove(
     parts.push(`Rolled ${roll} from ${from} to ${landedOn}.`);
   }
 
-  if (jump) {
-    const verb = jump.type === 'ladder' ? 'Climbed ladder' : 'Slid down snake';
-    parts.push(`${verb} to ${to}.`);
+  for (const hop of jumps) {
+    const verb = hop.type === 'ladder' ? 'Climbed ladder' : 'Slid down snake';
+    parts.push(`${verb} to ${hop.to}.`);
   }
 
   if (hasWon) {
@@ -121,6 +133,7 @@ export function applyMove(
     landedOn,
     to,
     jump,
+    jumps,
     outcome,
     message,
   };

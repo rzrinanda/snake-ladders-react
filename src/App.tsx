@@ -5,7 +5,11 @@ import { MoveHistory } from './components/MoveHistory';
 import { PositionDisplay } from './components/PositionDisplay';
 import { RulesDialog } from './components/RulesDialog';
 import { buildJumpMap, generateBoardCells } from './engine/board';
-import { defaultGameConfig, validateConfig } from './engine/config';
+import {
+  DEFAULT_MAX_CHAINED_JUMPS,
+  defaultGameConfig,
+  validateConfig,
+} from './engine/config';
 import { formatPosition } from './engine/formatter';
 import { createInitialState, gameReducer } from './engine/game';
 import type { BoardCell, GameAction, GameConfig, GameState, JumpInfo } from './engine/types';
@@ -124,6 +128,7 @@ export function App({ config = defaultGameConfig }: AppProps) {
         dice: config.dice,
         overshootPolicy: config.overshootPolicy,
         allowChainedJumps: config.allowChainedJumps,
+        maxChainedJumps: config.maxChainedJumps ?? DEFAULT_MAX_CHAINED_JUMPS,
         snakesAndLadders: config.snakesAndLadders,
         positionFormat: config.positionFormat,
       });

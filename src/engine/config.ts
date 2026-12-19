@@ -1,7 +1,18 @@
 import rawGameConfig from '../config/gameConfig.json';
+import { MAX_BOARD_SIZE } from './board';
 import type { GameConfig, OvershootPolicy } from './types';
 
+export const DEFAULT_MAX_CHAINED_JUMPS = 2;
+
 const CANONICAL_POSITIVE_INTEGER = /^[1-9]\d*$/;
+
+function formatInvalidValue(value: unknown): string {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
 
 export function parseRawGameConfig(raw: unknown): GameConfig {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -41,8 +52,14 @@ export function validateConfig(config: GameConfig): number {
     throw new Error('Game configuration must be an object');
   }
 
-  if (!Number.isSafeInteger(config.boardSize) || config.boardSize < 2) {
-    throw new Error(`boardSize must be an integer >= 2, received ${config.boardSize}`);
+  if (
+    !Number.isSafeInteger(config.boardSize) ||
+    config.boardSize < 2 ||
+    config.boardSize > MAX_BOARD_SIZE
+  ) {
+    throw new Error(
+      `boardSize must be a safe integer between 2 and ${MAX_BOARD_SIZE}, received ${config.boardSize}`
+    );
   }
 
   const totalSquares = config.boardSize * config.boardSize;
@@ -78,6 +95,15 @@ export function validateConfig(config: GameConfig): number {
     throw new Error(`allowChainedJumps must be a boolean, received ${config.allowChainedJumps}`);
   }
 
+  if (
+    config.maxChainedJumps !== undefined &&
+    (!Number.isSafeInteger(config.maxChainedJumps) || config.maxChainedJumps < 1)
+  ) {
+    throw new Error(
+      `maxChainedJumps must be a safe integer >= 1, received ${config.maxChainedJumps}`
+    );
+  }
+
   if (!Array.isArray(config.snakesAndLadders)) {
     throw new Error('snakesAndLadders must be an array of [from, to] tuples');
   }
@@ -88,11 +114,11 @@ export function validateConfig(config: GameConfig): number {
   for (const pair of config.snakesAndLadders) {
     if (!Array.isArray(pair) || pair.length !== 2) {
       throw new Error(
-        `Each jump must be a [from, to] tuple of length 2, received ${JSON.stringify(pair)}`
+        `Each jump must be a [from, to] tuple of length 2, received ${formatInvalidValue(pair)}`
       );
     }
     const [from, to] = pair;
-    if (!Number.isInteger(from) || !Number.isInteger(to)) {
+    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) {
       throw new Error(`Jump values must be integers: [${from}, ${to}]`);
     }
     if (from < 1 || from > totalSquares || to < 1 || to > totalSquares) {

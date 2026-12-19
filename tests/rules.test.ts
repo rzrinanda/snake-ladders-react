@@ -45,7 +45,7 @@ describe('buildGameRules', () => {
       'Your pawn starts on square 4.',
       'Enter 3, then click Move or press Enter.',
       'Reach square 25 to win. If your roll goes past 25, your pawn bounces back by the extra spaces.',
-      'If you land on a jump that leads to another jump, chained jumps continue automatically.',
+      'If you land on a jump that leads to another jump, chained jumps continue automatically (up to 2 jumps per move).',
     ]);
 
     const clampRules = buildGameRules(
@@ -87,5 +87,26 @@ describe('buildGameRules', () => {
     );
 
     expect(rules).toContain('Keep {{toString}}, {{constructor}}, and {{}}.');
+  });
+
+  it('formats singular and plural maxChainedJumps limits and throws on unknown overshootPolicy', () => {
+    const singleChain = buildGameRules(
+      makeConfig({ allowChainedJumps: true, maxChainedJumps: 1, gameRules: [] })
+    );
+    expect(singleChain).toContain(
+      'If you land on a jump that leads to another jump, chained jumps continue automatically (up to 1 jump per move).'
+    );
+
+    const tripleChain = buildGameRules(
+      makeConfig({ allowChainedJumps: true, maxChainedJumps: 3, gameRules: [] })
+    );
+    expect(tripleChain).toContain(
+      'If you land on a jump that leads to another jump, chained jumps continue automatically (up to 3 jumps per move).'
+    );
+
+    const badPolicyConfig = makeConfig({
+      overshootPolicy: 'teleport' as GameConfig['overshootPolicy'],
+    });
+    expect(() => buildGameRules(badPolicyConfig)).toThrow(/Invalid overshootPolicy/);
   });
 });

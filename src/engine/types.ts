@@ -21,6 +21,7 @@ export interface GameConfig {
   dice: DiceConfig;
   overshootPolicy: OvershootPolicy;
   allowChainedJumps: boolean;
+  maxChainedJumps?: number;
   snakesAndLadders: readonly (readonly [number, number])[];
   positionFormat: PositionFormatConfig;
   gameRules?: readonly string[];
@@ -46,8 +47,7 @@ export type MoveOutcome =
   | 'overshoot'
   | 'ladder'
   | 'snake'
-  | 'won'
-  | 'ignored';
+  | 'won';
 
 export interface MoveRecord {
   turn: number;
@@ -56,6 +56,7 @@ export interface MoveRecord {
   landedOn: number;
   to: number;
   jump: JumpInfo | null;
+  jumps: readonly JumpInfo[];
   outcome: MoveOutcome;
   message: string;
 }

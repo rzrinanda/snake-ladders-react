@@ -339,4 +339,72 @@ describe('game engine', () => {
       expect(next.status).toBe('playing');
     }
   });
+
+  it('logs every hop in order for mixed ladder-to-snake chained jumps', () => {
+    const mixedConfig: GameConfig = {
+      ...defaultGameConfig,
+      allowChainedJumps: true,
+      maxChainedJumps: 2,
+      snakesAndLadders: [
+        [2, 50],
+        [50, 10],
+      ],
+    };
+    const mixedMap = buildJumpMap(mixedConfig.snakesAndLadders);
+    const next = applyMove(createInitialState(mixedConfig), 2, mixedConfig, mixedMap);
+
+    expect(next.position).toBe(10);
+    expect(next.lastMessage).toBe(
+      'Rolled 2 from 0 to 2. Climbed ladder to 50. Slid down snake to 10.'
+    );
+    expect(next.history[0].jumps).toEqual([
+      { from: 2, to: 50, type: 'ladder' },
+      { from: 50, to: 10, type: 'snake' },
+    ]);
+    expect(next.history[0].jump).toEqual({ from: 50, to: 10, type: 'snake' });
+  });
+
+  it('enforces maxChainedJumps default of 2 and supports custom higher limits', () => {
+    const threeHopConfig: GameConfig = {
+      ...defaultGameConfig,
+      allowChainedJumps: true,
+      maxChainedJumps: undefined,
+      snakesAndLadders: [
+        [2, 10],
+        [10, 20],
+        [20, 30],
+      ],
+    };
+    const threeHopMap = buildJumpMap(threeHopConfig.snakesAndLadders);
+
+    const capped = applyMove(createInitialState(threeHopConfig), 2, threeHopConfig, threeHopMap);
+    expect(capped.position).toBe(20);
+    expect(capped.history[0].jumps).toHaveLength(2);
+    expect(capped.lastMessage).toBe(
+      'Rolled 2 from 0 to 2. Climbed ladder to 10. Climbed ladder to 20.'
+    );
+
+    const extendedConfig: GameConfig = { ...threeHopConfig, maxChainedJumps: 3 };
+    const extended = applyMove(
+      createInitialState(extendedConfig),
+      2,
+      extendedConfig,
+      threeHopMap
+    );
+    expect(extended.position).toBe(30);
+    expect(extended.history[0].jumps).toHaveLength(3);
+    expect(extended.lastMessage).toBe(
+      'Rolled 2 from 0 to 2. Climbed ladder to 10. Climbed ladder to 20. Climbed ladder to 30.'
+    );
+  });
+
+  it('throws on an unknown overshootPolicy even before an overshoot occurs', () => {
+    const badPolicyConfig = {
+      ...defaultGameConfig,
+      overshootPolicy: 'teleport' as GameConfig['overshootPolicy'],
+    };
+    expect(() =>
+      applyMove(createInitialState(badPolicyConfig), 1, badPolicyConfig, defaultJumpMap)
+    ).toThrow(/Invalid overshootPolicy/);
+  });
 });

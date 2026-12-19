@@ -1,16 +1,20 @@
+import { DEFAULT_MAX_CHAINED_JUMPS } from './config';
 import type { GameConfig } from './types';
 
 function getWinningRule(
   totalSquares: number,
   overshootPolicy: GameConfig['overshootPolicy']
 ): string {
-  if (overshootPolicy === 'bounce') {
-    return `Reach square ${totalSquares} to win. If your roll goes past ${totalSquares}, your pawn bounces back by the extra spaces.`;
+  switch (overshootPolicy) {
+    case 'exact':
+      return `You must land on square ${totalSquares} with an exact roll to win. If your roll goes past ${totalSquares}, your pawn stays on its current square.`;
+    case 'bounce':
+      return `Reach square ${totalSquares} to win. If your roll goes past ${totalSquares}, your pawn bounces back by the extra spaces.`;
+    case 'clamp':
+      return `Reach square ${totalSquares} to win. Any roll past ${totalSquares} lands directly on square ${totalSquares}.`;
+    default:
+      throw new Error(`Invalid overshootPolicy: ${String(overshootPolicy)}`);
   }
-  if (overshootPolicy === 'clamp') {
-    return `Reach square ${totalSquares} to win. Any roll past ${totalSquares} lands directly on square ${totalSquares}.`;
-  }
-  return `You must land on square ${totalSquares} with an exact roll to win. If your roll goes past ${totalSquares}, your pawn stays on its current square.`;
 }
 
 function interpolateRule(
@@ -44,8 +48,10 @@ export function buildGameRules(config: GameConfig): string[] {
   ];
 
   if (config.allowChainedJumps) {
+    const maxJumps = config.maxChainedJumps ?? DEFAULT_MAX_CHAINED_JUMPS;
+    const unit = maxJumps === 1 ? 'jump' : 'jumps';
     autoRules.push(
-      'If you land on a jump that leads to another jump, chained jumps continue automatically.'
+      `If you land on a jump that leads to another jump, chained jumps continue automatically (up to ${maxJumps} ${unit} per move).`
     );
   }
 

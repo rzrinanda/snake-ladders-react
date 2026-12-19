@@ -48,11 +48,13 @@ export interface GameConfig {
   };
   overshootPolicy: OvershootPolicy;
   allowChainedJumps: boolean;
+  maxChainedJumps?: number;
   snakesAndLadders: readonly [number, number][];
   positionFormat: {
     rules: readonly DivisibilityRule[];
     exactOverrides: Readonly<Record<number, string>>;
   };
+  gameRules?: readonly string[];
 }
 ```
 
@@ -62,6 +64,7 @@ Default gameConfig.json values:
 - dice: { min: 1, max: 6 }
 - overshootPolicy: "exact"
 - allowChainedJumps: false
+- maxChainedJumps: 2
 - snakesAndLadders: [[2, 38], [7, 14], [8, 31], [15, 26], [28, 84], [16, 6], [40, 11], [62, 19], [64, 60], [99, 80]]
 - positionFormat.rules: [{ divisor: 3, label: "foo" }, { divisor: 4, label: "baz" }, { divisor: 5, label: "bar" }, { divisor: 7, label: "jazz" }, { divisor: 9, label: "huzz" }]
 - positionFormat.exactOverrides: { "9": "huzz" }
@@ -94,15 +97,17 @@ Default gameConfig.json values:
 3. Snakes and ladders
    - Source cells show the destination index "to" in red text for snakes (to < from) and green text for ladders (to > from).
    - Validate config at startup:
-     - boardSize must be integer >= 2.
-     - startPosition must be integer >= 0 and < totalSquares.
-     - dice.min and dice.max must be positive integers with min <= max.
-     - Every jump [from, to] must have integer indices between 1 and totalSquares.
+     - boardSize must be a safe integer between 2 and 50 (MAX_BOARD_SIZE = 50).
+     - startPosition must be a safe integer >= 0 and < totalSquares.
+     - dice.min and dice.max must be positive safe integers with min <= max.
+     - maxChainedJumps (when provided) must be a safe integer >= 1 (default 2).
+     - Every jump [from, to] must have safe integer indices between 1 and totalSquares.
      - Reject self loops (from === to).
      - Reject duplicate source squares.
      - Reject jumps starting on totalSquares.
      - When allowChainedJumps is false, reject any jump whose destination is also another jump source.
-   - At most one jump executes per move.
+     - When allowChainedJumps is true, reject cyclic jump chains.
+   - When allowChainedJumps is false (default), at most one jump executes per move. When allowChainedJumps is true, at most maxChainedJumps (default 2) hops execute per move, every hop is recorded in MoveRecord.jumps, and each hop sentence is appended cleanly to the move message.
 
 4. Dice input and validation
    - No random dice generator. Manual text box + Move button.
@@ -246,7 +251,7 @@ tests/
 - RulesDialog edge-case tests expanded in tests/App.rules.test.tsx (8 tests total): non-zero startPosition and custom dice range, mid-game state preservation and re-opening, closedby="any" and aria-labelledby accessibility with outside-pointer light-dismiss fallback, and clean unmount on valid-to-invalid config switch.
 - UI and QA fixes: MoveControls.tsx focus handoff to Reset on win and back to dice-input on Reset; Board.tsx and App.css --board-size min-width scaling, button focus-visible outlines, and bottom-right compact cell-pawn fixing 320px/375px mobile text overlap.
 - Live browser QA verified: desktop 1280x800, mobile 375x667 and 320x568 with zero pawn overlap and zero page-level overflow, keyboard-only end-to-end flow, live gameConfig.json edit check (restored to locked defaults), and zero browser console errors.
-- Done criteria: Verified with npm run typecheck, npm run test:run (8 test files, 62 tests passing), npm run build, and zero React imports inside src/engine.
+- Done criteria: Verified with npm run typecheck, npm run test:run (9 test files, 83 tests passing), npm run build, and zero React imports inside src/engine.
 
 ### Sprint 5: Final checks and documentation (2 hours)
 - Run npm run typecheck, npm run test:run, and npm run build.
@@ -260,7 +265,7 @@ Completed in /Users/rzrinanda/Projects/Snake-Ladder:
 - Sprint 1: Project setup and pure engine core (src/config/gameConfig.json, src/engine/*)
 - Sprint 2: Engine unit tests (tests/config.test.ts, board.test.ts, formatter.test.ts, validation.test.ts, game.test.ts)
 - Sprint 3: Functional React UI, status jump colors, input focus retention, config resilience fixes, config-driven RulesDialog with src/engine/rules.ts, tests/rules.test.ts, tests/App.config.test.tsx, and tests/App.rules.test.tsx
-- Sprint 4: Full UI integration tests in tests/App.test.tsx, expanded engine and RulesDialog regression tests, keyboard focus handoff, mobile pawn overlap fix, and live browser QA (verified with npm run typecheck, npm run test:run with 9 files and 68 tests passing, and npm run build)
+- Sprint 4: Full UI integration tests in tests/App.test.tsx, expanded engine and RulesDialog regression tests, keyboard focus handoff, mobile pawn overlap fix, QA finding fixes (MAX_BOARD_SIZE=50, maxChainedJumps default 2, per-hop jump logging, exhaustive overshootPolicy checks, safe circular formatting, unused MoveOutcome removal), and live browser QA (verified with npm run typecheck, npm run test:run with 9 files and 83 tests passing, and npm run build)
 
 Pending:
 - Sprint 5: Final checks, README.md, and clean zip verification

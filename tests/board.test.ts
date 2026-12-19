@@ -75,7 +75,7 @@ describe('board geometry', () => {
 
   it('rejects invalid boardSize values in all geometry helpers', () => {
     const emptyMap = new Map();
-    for (const invalidSize of [-10, 0, 1, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const invalidSize of [-10, 0, 1, 2.5, Number.NaN, Number.POSITIVE_INFINITY, 51]) {
       expect(() => getSquareIndex(0, 0, invalidSize)).toThrow(/boardSize/);
       expect(() => getSquareCoordinates(1, invalidSize)).toThrow(/boardSize/);
       expect(() => generateBoardCells(invalidSize, emptyMap)).toThrow(/boardSize/);

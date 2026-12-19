@@ -290,4 +290,67 @@ describe('validateConfig', () => {
     expect(() => validateConfig(parseRawGameConfig(null))).toThrow(/object/i);
     expect(() => validateConfig(parseRawGameConfig([]))).toThrow(/object/i);
   });
+
+  it('enforces boardSize cap of 50, maxChainedJumps bounds, and safe cycle/circular rejections', () => {
+    expect(validateConfig(makeConfig({ boardSize: 50, snakesAndLadders: [] }))).toBe(2500);
+    expect(() => validateConfig(makeConfig({ boardSize: 51, snakesAndLadders: [] }))).toThrow(
+      /between 2 and 50/i
+    );
+
+    expect(validateConfig(makeConfig({ maxChainedJumps: undefined }))).toBe(100);
+    expect(validateConfig(makeConfig({ maxChainedJumps: 1 }))).toBe(100);
+    expect(validateConfig(makeConfig({ maxChainedJumps: 2 }))).toBe(100);
+    expect(validateConfig(makeConfig({ maxChainedJumps: 5 }))).toBe(100);
+
+    for (const badMax of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => validateConfig(makeConfig({ maxChainedJumps: badMax }))).toThrow(
+        /maxChainedJumps/
+      );
+    }
+
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          positionFormat: {
+            rules: [{ divisor: Number.MAX_SAFE_INTEGER + 1, label: 'big' }],
+            exactOverrides: {},
+          },
+        })
+      )
+    ).toThrow(/divisor/);
+
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          allowChainedJumps: true,
+          snakesAndLadders: [
+            [2, 10],
+            [10, 20],
+            [20, 2],
+          ],
+        })
+      )
+    ).toThrow(/Cyclic jump chain/);
+
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          allowChainedJumps: true,
+          snakesAndLadders: [
+            [1, 2],
+            [2, 10],
+            [10, 2],
+          ],
+        })
+      )
+    ).toThrow(/Cyclic jump chain/);
+
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    const circularConfig = parseRawGameConfig({
+      ...defaultGameConfig,
+      snakesAndLadders: [circular],
+    });
+    expect(() => validateConfig(circularConfig)).toThrow(/length 2/i);
+  });
 });

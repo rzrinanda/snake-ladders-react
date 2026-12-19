@@ -7,6 +7,7 @@
   },
   "overshootPolicy": "exact",
   "allowChainedJumps": false,
+  "maxChainedJumps": 2,
   "snakesAndLadders": [
     [2, 38],
     [7, 14],

@@ -1,5 +1,7 @@
 import type { BoardCell, JumpInfo } from './types';
 
+export const MAX_BOARD_SIZE = 50;
+
 export function buildJumpMap(
   snakesAndLadders: readonly (readonly [number, number])[]
 ): Map<number, JumpInfo> {
@@ -15,8 +17,10 @@ export function buildJumpMap(
 }
 
 function assertValidBoardSize(boardSize: number): number {
-  if (!Number.isSafeInteger(boardSize) || boardSize < 2) {
-    throw new Error(`boardSize must be a safe integer >= 2, received ${boardSize}`);
+  if (!Number.isSafeInteger(boardSize) || boardSize < 2 || boardSize > MAX_BOARD_SIZE) {
+    throw new Error(
+      `boardSize must be a safe integer between 2 and ${MAX_BOARD_SIZE}, received ${boardSize}`
+    );
   }
   const totalSquares = boardSize * boardSize;
   if (!Number.isSafeInteger(totalSquares)) {
