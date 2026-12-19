@@ -302,6 +302,9 @@ describe('App integration tests', () => {
 
     await submitRolls(user, [2]);
     expect(screen.getByText('Square 12 of 16')).toBeInTheDocument();
+    expect(
+      screen.getByText('Turn 1: Rolled 2 from 0 to 2. Climbed ladder to 6. Climbed ladder to 12.')
+    ).toBeInTheDocument();
 
     await submitRolls(user, [6]);
     expect(screen.getByText('Square 16 of 16')).toBeInTheDocument();
