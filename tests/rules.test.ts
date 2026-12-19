@@ -89,12 +89,17 @@ describe('buildGameRules', () => {
     expect(rules).toContain('Keep {{toString}}, {{constructor}}, and {{}}.');
   });
 
-  it('formats singular and plural maxChainedJumps limits and defaults unknown overshootPolicy to exact', () => {
+  it('omits chained-jumps rule when maxChainedJumps is 1 and formats plural limits >= 2', () => {
     const singleChain = buildGameRules(
       makeConfig({ allowChainedJumps: true, maxChainedJumps: 1, gameRules: [] })
     );
-    expect(singleChain).toContain(
-      'If you land on a jump that leads to another jump, chained jumps continue automatically (up to 1 jump per move).'
+    expect(singleChain.some((rule) => /chained jumps/i.test(rule))).toBe(false);
+
+    const doubleChain = buildGameRules(
+      makeConfig({ allowChainedJumps: true, maxChainedJumps: 2, gameRules: [] })
+    );
+    expect(doubleChain).toContain(
+      'If you land on a jump that leads to another jump, chained jumps continue automatically (up to 2 jumps per move).'
     );
 
     const tripleChain = buildGameRules(

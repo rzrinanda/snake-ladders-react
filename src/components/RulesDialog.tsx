@@ -96,9 +96,9 @@ export function RulesDialog({ config }: RulesDialogProps) {
         aria-labelledby={titleId}
         {...({ closedby: 'any' } as Record<string, string>)}
       >
-        <h1 id={titleId} className="rules-dialog-title">
+        <h2 id={titleId} className="rules-dialog-title">
           Game Rules
-        </h1>
+        </h2>
         <ul className="rules-list">
           {rules.map((rule, index) => (
             <li key={`${index}-${rule}`}>{rule}</li>

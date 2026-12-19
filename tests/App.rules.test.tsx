@@ -21,7 +21,10 @@ describe('RulesDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Game rules' }));
 
     expect(dialog).toHaveAttribute('open');
-    expect(screen.getByRole('heading', { name: 'Game Rules' })).toBeInTheDocument();
+    const dialogHeading = screen.getByRole('heading', { name: 'Game Rules' });
+    expect(dialogHeading).toBeInTheDocument();
+    expect(dialogHeading.tagName).toBe('H2');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(
       screen.getByText('Your pawn starts off the board at square 0 before your first move.')
     ).toBeInTheDocument();

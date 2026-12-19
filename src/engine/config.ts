@@ -46,7 +46,10 @@ export function parseRawGameConfig(raw: unknown): GameConfig {
 
   return {
     ...(record as unknown as GameConfig),
-    overshootPolicy: resolveOvershootPolicy(record.overshootPolicy),
+    overshootPolicy:
+      record.overshootPolicy === undefined
+        ? 'exact'
+        : (record.overshootPolicy as OvershootPolicy),
     snakesAndLadders,
     ...(gameRules !== undefined ? { gameRules } : {}),
   };
@@ -93,17 +96,22 @@ export function validateConfig(config: GameConfig): number {
     throw new Error(`Invalid dice range: min=${min}, max=${max}`);
   }
 
+  const allowedPolicies = new Set<string>(['exact', 'bounce', 'clamp']);
+  if (!allowedPolicies.has(config.overshootPolicy)) {
+    throw new Error(`Invalid overshootPolicy: ${String(config.overshootPolicy)}`);
+  }
+
   if (typeof config.allowChainedJumps !== 'boolean') {
     throw new Error(`allowChainedJumps must be a boolean, received ${config.allowChainedJumps}`);
   }
 
-  if (
-    config.maxChainedJumps !== undefined &&
-    (!Number.isSafeInteger(config.maxChainedJumps) || config.maxChainedJumps < 1)
-  ) {
-    throw new Error(
-      `maxChainedJumps must be a safe integer >= 1, received ${config.maxChainedJumps}`
-    );
+  if (config.maxChainedJumps !== undefined) {
+    const minAllowed = config.allowChainedJumps ? 2 : 1;
+    if (!Number.isSafeInteger(config.maxChainedJumps) || config.maxChainedJumps < minAllowed) {
+      throw new Error(
+        `maxChainedJumps must be a safe integer >= ${minAllowed}, received ${config.maxChainedJumps}`
+      );
+    }
   }
 
   if (!Array.isArray(config.snakesAndLadders)) {

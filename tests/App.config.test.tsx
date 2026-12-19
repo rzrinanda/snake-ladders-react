@@ -56,4 +56,44 @@ describe('App config changes and validation safety', () => {
     expect(screen.getByTestId('formatted-position')).toHaveTextContent('0');
     expect(container.querySelectorAll('[data-square]')).toHaveLength(100);
   });
+
+  it('shows config error for misspelled overshootPolicy or maxChainedJumps < 2 when chained jumps enabled', () => {
+    const typoPolicyConfig: GameConfig = {
+      ...defaultGameConfig,
+      overshootPolicy: 'bounc' as GameConfig['overshootPolicy'],
+    };
+
+    const { rerender } = render(<App config={typoPolicyConfig} />);
+    const typoBanner = screen.getByTestId('config-error');
+    expect(typoBanner).toHaveAttribute('role', 'alert');
+    expect(typoBanner).toHaveTextContent(/overshootPolicy/i);
+
+    const badChainConfig: GameConfig = {
+      ...defaultGameConfig,
+      allowChainedJumps: true,
+      maxChainedJumps: 1,
+    };
+
+    rerender(<App config={badChainConfig} />);
+    const chainBanner = screen.getByTestId('config-error');
+    expect(chainBanner).toHaveAttribute('role', 'alert');
+    expect(chainBanner).toHaveTextContent(/maxChainedJumps/i);
+  });
+
+  it('renders cleanly when startPosition lands on a jump source square and recovers on config reset', () => {
+    const startOnLadderConfig: GameConfig = {
+      ...defaultGameConfig,
+      startPosition: 2,
+    };
+
+    const { container, rerender } = render(<App config={startOnLadderConfig} />);
+    const square2 = container.querySelector('[data-square="2"]');
+    expect(square2).toHaveClass('cell--ladder', 'cell--active');
+    expect(square2?.querySelector('.cell-jump')).toBeInTheDocument();
+    expect(square2?.querySelector('.cell-pawn')).toBeInTheDocument();
+
+    rerender(<App config={defaultGameConfig} />);
+    expect(screen.getByTestId('formatted-position')).toHaveTextContent('0');
+    expect(container.querySelectorAll('[data-active="true"]')).toHaveLength(0);
+  });
 });

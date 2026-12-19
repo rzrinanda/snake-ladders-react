@@ -79,6 +79,11 @@ export function applyMove(
 
   if (config.allowChainedJumps) {
     const maxJumps = config.maxChainedJumps ?? DEFAULT_MAX_CHAINED_JUMPS;
+    if (!Number.isSafeInteger(maxJumps) || maxJumps < 2) {
+      throw new Error(
+        `maxChainedJumps must be a safe integer >= 2 when allowChainedJumps is true, received ${maxJumps}`
+      );
+    }
     const visited = new Set<number>();
     while (jumps.length < maxJumps && jumpMap.has(to) && !visited.has(to)) {
       visited.add(to);

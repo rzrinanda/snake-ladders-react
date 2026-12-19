@@ -45,18 +45,11 @@ describe('validateConfig', () => {
     expect(() => validateConfig(makeConfig({ dice: { min: 1.5, max: 6 } }))).toThrow(/dice/i);
   });
 
-  it('defaults unknown or missing overshootPolicy values to exact', () => {
+  it('defaults missing overshootPolicy to exact and rejects invalid or misspelled policies', () => {
     expect(resolveOvershootPolicy(undefined)).toBe('exact');
     expect(resolveOvershootPolicy('wrap')).toBe('exact');
     expect(resolveOvershootPolicy('bounce')).toBe('bounce');
     expect(resolveOvershootPolicy('clamp')).toBe('clamp');
-
-    const parsedUnknown = parseRawGameConfig({
-      ...defaultGameConfig,
-      overshootPolicy: 'wrap',
-    });
-    expect(parsedUnknown.overshootPolicy).toBe('exact');
-    expect(validateConfig(parsedUnknown)).toBe(100);
 
     const parsedMissing = parseRawGameConfig({
       ...defaultGameConfig,
@@ -65,7 +58,18 @@ describe('validateConfig', () => {
     expect(parsedMissing.overshootPolicy).toBe('exact');
     expect(validateConfig(parsedMissing)).toBe(100);
 
-    expect(validateConfig(makeConfig({ overshootPolicy: 'wrap' as OvershootPolicy }))).toBe(100);
+    for (const invalidPolicy of ['wrap', 'bounc', 'clmap', 'EXACT', '', null, 123]) {
+      const parsedInvalid = parseRawGameConfig({
+        ...defaultGameConfig,
+        overshootPolicy: invalidPolicy,
+      });
+      expect(parsedInvalid.overshootPolicy).toBe(invalidPolicy);
+      expect(() => validateConfig(parsedInvalid)).toThrow(/overshootPolicy/);
+    }
+
+    expect(() =>
+      validateConfig(makeConfig({ overshootPolicy: 'bounc' as OvershootPolicy }))
+    ).toThrow(/overshootPolicy/);
   });
 
   it('rejects non-integer and out-of-range jumps', () => {
@@ -320,9 +324,13 @@ describe('validateConfig', () => {
     );
 
     expect(validateConfig(makeConfig({ maxChainedJumps: undefined }))).toBe(100);
-    expect(validateConfig(makeConfig({ maxChainedJumps: 1 }))).toBe(100);
-    expect(validateConfig(makeConfig({ maxChainedJumps: 2 }))).toBe(100);
-    expect(validateConfig(makeConfig({ maxChainedJumps: 5 }))).toBe(100);
+    expect(validateConfig(makeConfig({ allowChainedJumps: false, maxChainedJumps: 1 }))).toBe(100);
+    expect(validateConfig(makeConfig({ allowChainedJumps: true, maxChainedJumps: 2 }))).toBe(100);
+    expect(validateConfig(makeConfig({ allowChainedJumps: true, maxChainedJumps: 5 }))).toBe(100);
+
+    expect(() =>
+      validateConfig(makeConfig({ allowChainedJumps: true, maxChainedJumps: 1 }))
+    ).toThrow(/maxChainedJumps.*>= 2/);
 
     for (const badMax of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
       expect(() => validateConfig(makeConfig({ maxChainedJumps: badMax }))).toThrow(

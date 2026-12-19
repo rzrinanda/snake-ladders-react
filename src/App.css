@@ -233,6 +233,12 @@ body {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
 }
 
+.cell--snake.cell--active .cell-pawn,
+.cell--ladder.cell--active .cell-pawn {
+  left: 0.2rem;
+  right: auto;
+}
+
 .position-display {
   max-width: 600px;
   width: 100%;

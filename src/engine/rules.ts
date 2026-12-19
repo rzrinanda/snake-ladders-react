@@ -47,10 +47,11 @@ export function buildGameRules(config: GameConfig): string[] {
 
   if (config.allowChainedJumps) {
     const maxJumps = config.maxChainedJumps ?? DEFAULT_MAX_CHAINED_JUMPS;
-    const unit = maxJumps === 1 ? 'jump' : 'jumps';
-    autoRules.push(
-      `If you land on a jump that leads to another jump, chained jumps continue automatically (up to ${maxJumps} ${unit} per move).`
-    );
+    if (Number.isSafeInteger(maxJumps) && maxJumps >= 2) {
+      autoRules.push(
+        `If you land on a jump that leads to another jump, chained jumps continue automatically (up to ${maxJumps} jumps per move).`
+      );
+    }
   }
 
   const tokens: Readonly<Record<string, number>> = {

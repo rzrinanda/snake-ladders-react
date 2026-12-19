@@ -410,4 +410,19 @@ describe('game engine', () => {
     expect(next.history[0].outcome).toBe('overshoot');
     expect(next.lastMessage).toBe('Move exceeds 100, staying on square 98.');
   });
+
+  it('rejects invalid maxChainedJumps when allowChainedJumps is true on direct applyMove calls', () => {
+    for (const badMax of [0, 1, -1, Number.NaN]) {
+      const badConfig: GameConfig = {
+        ...defaultGameConfig,
+        allowChainedJumps: true,
+        maxChainedJumps: badMax,
+        snakesAndLadders: [[2, 10]],
+      };
+      const map = buildJumpMap(badConfig.snakesAndLadders);
+      expect(() => applyMove(createInitialState(badConfig), 2, badConfig, map)).toThrow(
+        /maxChainedJumps/
+      );
+    }
+  });
 });
