@@ -4,6 +4,13 @@ import type { GameConfig, OvershootPolicy } from './types';
 
 export const DEFAULT_MAX_CHAINED_JUMPS = 2;
 
+export function resolveOvershootPolicy(policy?: unknown): OvershootPolicy {
+  if (policy === 'bounce' || policy === 'clamp') {
+    return policy;
+  }
+  return 'exact';
+}
+
 const CANONICAL_POSITIVE_INTEGER = /^[1-9]\d*$/;
 
 function formatInvalidValue(value: unknown): string {
@@ -39,7 +46,7 @@ export function parseRawGameConfig(raw: unknown): GameConfig {
 
   return {
     ...(record as unknown as GameConfig),
-    overshootPolicy: record.overshootPolicy as OvershootPolicy,
+    overshootPolicy: resolveOvershootPolicy(record.overshootPolicy),
     snakesAndLadders,
     ...(gameRules !== undefined ? { gameRules } : {}),
   };
@@ -84,11 +91,6 @@ export function validateConfig(config: GameConfig): number {
   const { min, max } = config.dice;
   if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 1 || max < min) {
     throw new Error(`Invalid dice range: min=${min}, max=${max}`);
-  }
-
-  const allowedPolicies = new Set<string>(['exact', 'bounce', 'clamp']);
-  if (!allowedPolicies.has(config.overshootPolicy)) {
-    throw new Error(`Invalid overshootPolicy: ${config.overshootPolicy}`);
   }
 
   if (typeof config.allowChainedJumps !== 'boolean') {

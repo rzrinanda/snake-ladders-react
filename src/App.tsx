@@ -8,6 +8,7 @@ import { buildJumpMap, generateBoardCells } from './engine/board';
 import {
   DEFAULT_MAX_CHAINED_JUMPS,
   defaultGameConfig,
+  resolveOvershootPolicy,
   validateConfig,
 } from './engine/config';
 import { formatPosition } from './engine/formatter';
@@ -126,7 +127,7 @@ export function App({ config = defaultGameConfig }: AppProps) {
         boardSize: config.boardSize,
         startPosition: config.startPosition,
         dice: config.dice,
-        overshootPolicy: config.overshootPolicy,
+        overshootPolicy: resolveOvershootPolicy(config.overshootPolicy),
         allowChainedJumps: config.allowChainedJumps,
         maxChainedJumps: config.maxChainedJumps ?? DEFAULT_MAX_CHAINED_JUMPS,
         snakesAndLadders: config.snakesAndLadders,

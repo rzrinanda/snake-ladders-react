@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { defaultGameConfig, parseRawGameConfig, validateConfig } from '../src/engine/config';
+import {
+  defaultGameConfig,
+  parseRawGameConfig,
+  resolveOvershootPolicy,
+  validateConfig,
+} from '../src/engine/config';
 import type { GameConfig, OvershootPolicy } from '../src/engine/types';
 
 function makeConfig(overrides: Partial<GameConfig> = {}): GameConfig {
@@ -40,10 +45,27 @@ describe('validateConfig', () => {
     expect(() => validateConfig(makeConfig({ dice: { min: 1.5, max: 6 } }))).toThrow(/dice/i);
   });
 
-  it('rejects an invalid overshootPolicy', () => {
-    expect(() =>
-      validateConfig(makeConfig({ overshootPolicy: 'wrap' as OvershootPolicy }))
-    ).toThrow(/overshootPolicy/);
+  it('defaults unknown or missing overshootPolicy values to exact', () => {
+    expect(resolveOvershootPolicy(undefined)).toBe('exact');
+    expect(resolveOvershootPolicy('wrap')).toBe('exact');
+    expect(resolveOvershootPolicy('bounce')).toBe('bounce');
+    expect(resolveOvershootPolicy('clamp')).toBe('clamp');
+
+    const parsedUnknown = parseRawGameConfig({
+      ...defaultGameConfig,
+      overshootPolicy: 'wrap',
+    });
+    expect(parsedUnknown.overshootPolicy).toBe('exact');
+    expect(validateConfig(parsedUnknown)).toBe(100);
+
+    const parsedMissing = parseRawGameConfig({
+      ...defaultGameConfig,
+      overshootPolicy: undefined,
+    });
+    expect(parsedMissing.overshootPolicy).toBe('exact');
+    expect(validateConfig(parsedMissing)).toBe(100);
+
+    expect(validateConfig(makeConfig({ overshootPolicy: 'wrap' as OvershootPolicy }))).toBe(100);
   });
 
   it('rejects non-integer and out-of-range jumps', () => {

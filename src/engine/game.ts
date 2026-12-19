@@ -1,4 +1,4 @@
-import { DEFAULT_MAX_CHAINED_JUMPS } from './config';
+import { DEFAULT_MAX_CHAINED_JUMPS, resolveOvershootPolicy } from './config';
 import type {
   GameAction,
   GameConfig,
@@ -32,13 +32,7 @@ export function applyMove(
     throw new Error(`Roll must be an integer between ${min} and ${max}, received ${roll}`);
   }
 
-  if (
-    config.overshootPolicy !== 'exact' &&
-    config.overshootPolicy !== 'bounce' &&
-    config.overshootPolicy !== 'clamp'
-  ) {
-    throw new Error(`Invalid overshootPolicy: ${String(config.overshootPolicy)}`);
-  }
+  const overshootPolicy = resolveOvershootPolicy(config.overshootPolicy);
 
   const totalSquares = config.boardSize * config.boardSize;
   const from = state.position;
@@ -49,7 +43,7 @@ export function applyMove(
   let bounced = false;
 
   if (rawTarget > totalSquares) {
-    switch (config.overshootPolicy) {
+    switch (overshootPolicy) {
       case 'exact': {
         const message = `Move exceeds ${totalSquares}, staying on square ${from}.`;
         const record: MoveRecord = {

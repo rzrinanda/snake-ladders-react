@@ -398,13 +398,16 @@ describe('game engine', () => {
     );
   });
 
-  it('throws on an unknown overshootPolicy even before an overshoot occurs', () => {
-    const badPolicyConfig = {
+  it('defaults an unknown overshootPolicy to exact behavior', () => {
+    const unknownPolicyConfig = {
       ...defaultGameConfig,
       overshootPolicy: 'teleport' as GameConfig['overshootPolicy'],
     };
-    expect(() =>
-      applyMove(createInitialState(badPolicyConfig), 1, badPolicyConfig, defaultJumpMap)
-    ).toThrow(/Invalid overshootPolicy/);
+    const next = applyMove(stateAt(98), 4, unknownPolicyConfig, defaultJumpMap);
+
+    expect(next.position).toBe(98);
+    expect(next.status).toBe('playing');
+    expect(next.history[0].outcome).toBe('overshoot');
+    expect(next.lastMessage).toBe('Move exceeds 100, staying on square 98.');
   });
 });

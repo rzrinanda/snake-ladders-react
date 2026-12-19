@@ -265,7 +265,7 @@ Completed in /Users/rzrinanda/Projects/Snake-Ladder:
 - Sprint 1: Project setup and pure engine core (src/config/gameConfig.json, src/engine/*)
 - Sprint 2: Engine unit tests (tests/config.test.ts, board.test.ts, formatter.test.ts, validation.test.ts, game.test.ts)
 - Sprint 3: Functional React UI, status jump colors, input focus retention, config resilience fixes, config-driven RulesDialog with src/engine/rules.ts, tests/rules.test.ts, tests/App.config.test.tsx, and tests/App.rules.test.tsx
-- Sprint 4: Full UI integration tests in tests/App.test.tsx, expanded engine and RulesDialog regression tests, keyboard focus handoff, mobile pawn overlap fix, QA finding fixes (MAX_BOARD_SIZE=50, maxChainedJumps default 2, per-hop jump logging, exhaustive overshootPolicy checks, safe circular formatting, unused MoveOutcome removal), and live browser QA (verified with npm run typecheck, npm run test:run with 9 files and 83 tests passing, and npm run build)
+- Sprint 4: Full UI integration tests in tests/App.test.tsx, expanded engine and RulesDialog regression tests, keyboard focus handoff, mobile pawn overlap fix, QA finding fixes (MAX_BOARD_SIZE=50, maxChainedJumps default 2, per-hop jump logging, overshootPolicy defaulting to exact via resolveOvershootPolicy, safe circular formatting, unused MoveOutcome removal), and live browser QA (verified with npm run typecheck, npm run test:run with 9 files and 83 tests passing, and npm run build)
 
 Pending:
 - Sprint 5: Final checks, README.md, and clean zip verification

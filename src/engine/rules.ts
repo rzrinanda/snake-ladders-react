@@ -1,19 +1,17 @@
-import { DEFAULT_MAX_CHAINED_JUMPS } from './config';
+import { DEFAULT_MAX_CHAINED_JUMPS, resolveOvershootPolicy } from './config';
 import type { GameConfig } from './types';
 
 function getWinningRule(
   totalSquares: number,
   overshootPolicy: GameConfig['overshootPolicy']
 ): string {
-  switch (overshootPolicy) {
+  switch (resolveOvershootPolicy(overshootPolicy)) {
     case 'exact':
       return `You must land on square ${totalSquares} with an exact roll to win. If your roll goes past ${totalSquares}, your pawn stays on its current square.`;
     case 'bounce':
       return `Reach square ${totalSquares} to win. If your roll goes past ${totalSquares}, your pawn bounces back by the extra spaces.`;
     case 'clamp':
       return `Reach square ${totalSquares} to win. Any roll past ${totalSquares} lands directly on square ${totalSquares}.`;
-    default:
-      throw new Error(`Invalid overshootPolicy: ${String(overshootPolicy)}`);
   }
 }
 

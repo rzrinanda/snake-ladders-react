@@ -89,7 +89,7 @@ describe('buildGameRules', () => {
     expect(rules).toContain('Keep {{toString}}, {{constructor}}, and {{}}.');
   });
 
-  it('formats singular and plural maxChainedJumps limits and throws on unknown overshootPolicy', () => {
+  it('formats singular and plural maxChainedJumps limits and defaults unknown overshootPolicy to exact', () => {
     const singleChain = buildGameRules(
       makeConfig({ allowChainedJumps: true, maxChainedJumps: 1, gameRules: [] })
     );
@@ -104,9 +104,11 @@ describe('buildGameRules', () => {
       'If you land on a jump that leads to another jump, chained jumps continue automatically (up to 3 jumps per move).'
     );
 
-    const badPolicyConfig = makeConfig({
+    const unknownPolicyConfig = makeConfig({
       overshootPolicy: 'teleport' as GameConfig['overshootPolicy'],
     });
-    expect(() => buildGameRules(badPolicyConfig)).toThrow(/Invalid overshootPolicy/);
+    expect(buildGameRules(unknownPolicyConfig)).toContain(
+      'You must land on square 100 with an exact roll to win. If your roll goes past 100, your pawn stays on its current square.'
+    );
   });
 });
