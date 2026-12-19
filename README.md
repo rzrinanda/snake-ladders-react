@@ -136,3 +136,7 @@ Verify the archive by extracting it to a new directory and running:
 ```bash
 npm install && npm run typecheck && npm run test:run && npm run build
 ```
+
+## Author
+
+rzrinanda (`rzrinanda@gmail.com`)
