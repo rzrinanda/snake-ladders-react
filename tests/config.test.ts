@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+import { defaultGameConfig, parseRawGameConfig, validateConfig } from '../src/engine/config';
+import type { GameConfig, OvershootPolicy } from '../src/engine/types';
+
+function makeConfig(overrides: Partial<GameConfig> = {}): GameConfig {
+  return {
+    ...defaultGameConfig,
+    dice: { ...defaultGameConfig.dice },
+    snakesAndLadders: defaultGameConfig.snakesAndLadders.map(
+      (pair) => [pair[0], pair[1]] as const
+    ),
+    positionFormat: {
+      rules: defaultGameConfig.positionFormat.rules.map((rule) => ({ ...rule })),
+      exactOverrides: { ...defaultGameConfig.positionFormat.exactOverrides },
+    },
+    ...overrides,
+  };
+}
+
+describe('validateConfig', () => {
+  it('accepts the default game configuration and returns totalSquares', () => {
+    expect(validateConfig(defaultGameConfig)).toBe(100);
+  });
+
+  it('rejects invalid boardSize values', () => {
+    expect(() => validateConfig(makeConfig({ boardSize: 1 }))).toThrow(/boardSize/);
+    expect(() => validateConfig(makeConfig({ boardSize: 0 }))).toThrow(/boardSize/);
+    expect(() => validateConfig(makeConfig({ boardSize: 3.5 }))).toThrow(/boardSize/);
+  });
+
+  it('rejects invalid startPosition values', () => {
+    expect(() => validateConfig(makeConfig({ startPosition: -1 }))).toThrow(/startPosition/);
+    expect(() => validateConfig(makeConfig({ startPosition: 100 }))).toThrow(/startPosition/);
+    expect(() => validateConfig(makeConfig({ startPosition: 1.2 }))).toThrow(/startPosition/);
+  });
+
+  it('rejects invalid dice bounds', () => {
+    expect(() => validateConfig(makeConfig({ dice: { min: 0, max: 6 } }))).toThrow(/dice/i);
+    expect(() => validateConfig(makeConfig({ dice: { min: 6, max: 5 } }))).toThrow(/dice/i);
+    expect(() => validateConfig(makeConfig({ dice: { min: 1.5, max: 6 } }))).toThrow(/dice/i);
+  });
+
+  it('rejects an invalid overshootPolicy', () => {
+    expect(() =>
+      validateConfig(makeConfig({ overshootPolicy: 'wrap' as OvershootPolicy }))
+    ).toThrow(/overshootPolicy/);
+  });
+
+  it('rejects non-integer and out-of-range jumps', () => {
+    expect(() =>
+      validateConfig(makeConfig({ snakesAndLadders: [[2.5, 10]] }))
+    ).toThrow(/integers/i);
+    expect(() =>
+      validateConfig(makeConfig({ snakesAndLadders: [[0, 10]] }))
+    ).toThrow(/out of range/i);
+    expect(() =>
+      validateConfig(makeConfig({ snakesAndLadders: [[2, 101]] }))
+    ).toThrow(/out of range/i);
+  });
+
+  it('rejects self loops, duplicate sources, and jumps starting on totalSquares', () => {
+    expect(() =>
+      validateConfig(makeConfig({ snakesAndLadders: [[12, 12]] }))
+    ).toThrow(/Self-loop/);
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          snakesAndLadders: [
+            [12, 24],
+            [12, 30],
+          ],
+        })
+      )
+    ).toThrow(/Duplicate jump source/);
+    expect(() =>
+      validateConfig(makeConfig({ snakesAndLadders: [[100, 50]] }))
+    ).toThrow(/final square/);
+  });
+
+  it('rejects non-boolean allowChainedJumps values', () => {
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          allowChainedJumps: 'false' as unknown as boolean,
+        })
+      )
+    ).toThrow(/allowChainedJumps/);
+  });
+
+  it('rejects chained jumps when allowChainedJumps is false and allows them when true', () => {
+    const chained = [
+      [2, 10],
+      [10, 30],
+    ] as const;
+
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          allowChainedJumps: false,
+          snakesAndLadders: chained,
+        })
+      )
+    ).toThrow(/Chained jump/);
+
+    expect(
+      validateConfig(
+        makeConfig({
+          allowChainedJumps: true,
+          snakesAndLadders: chained,
+        })
+      )
+    ).toBe(100);
+  });
+
+  it('rejects invalid positionFormat rules', () => {
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          positionFormat: {
+            rules: [{ divisor: 0, label: 'zero' }],
+            exactOverrides: {},
+          },
+        })
+      )
+    ).toThrow(/divisor/);
+
+    expect(() =>
+      validateConfig(
+        makeConfig({
+          positionFormat: {
+            rules: [{ divisor: 3, label: '' }],
+            exactOverrides: {},
+          },
+        })
+      )
+    ).toThrow(/label/);
+  });
+
+  it('parses and accepts an empty snakesAndLadders array inferred as never[]', () => {
+    const emptyJumpsRaw = {
+      ...defaultGameConfig,
+      snakesAndLadders: [] as never[],
+    };
+
+    const parsed = parseRawGameConfig(emptyJumpsRaw);
+    expect(parsed.snakesAndLadders).toEqual([]);
+    expect(validateConfig(parsed)).toBe(100);
+  });
+
+  it('rejects jump tuples whose length is not 2 or non-array entries', () => {
+    const badLengthOne = parseRawGameConfig({
+      ...defaultGameConfig,
+      snakesAndLadders: [[2]],
+    });
+    expect(() => validateConfig(badLengthOne)).toThrow(/length 2/i);
+
+    const badLengthThree = parseRawGameConfig({
+      ...defaultGameConfig,
+      snakesAndLadders: [[2, 38, 99]],
+    });
+    expect(() => validateConfig(badLengthThree)).toThrow(/length 2/i);
+
+    const nonArrayEntry = parseRawGameConfig({
+      ...defaultGameConfig,
+      snakesAndLadders: ['2->38'],
+    });
+    expect(() => validateConfig(nonArrayEntry)).toThrow(/length 2/i);
+  });
+
+  it('validates positionFormat.exactOverrides keys and values', () => {
+    expect(
+      validateConfig(
+        makeConfig({
+          positionFormat: {
+            rules: defaultGameConfig.positionFormat.rules,
+            exactOverrides: {},
+          },
+        })
+      )
+    ).toBe(100);
+
+    expect(
+      validateConfig(
+        makeConfig({
+          boardSize: 3,
+          snakesAndLadders: [],
+          positionFormat: {
+            rules: defaultGameConfig.positionFormat.rules,
+            exactOverrides: { '9': 'huzz', '99': 'still-valid-key' },
+          },
+        })
+      )
+    ).toBe(9);
+
+    for (const invalidOverrides of [
+      null,
+      [],
+      { '0': 'zero' },
+      { '-3': 'neg' },
+      { '09': 'leading-zero' },
+      { abc: 'letters' },
+      { '9': '' },
+      { '9': 123 },
+      { '9': null },
+    ]) {
+      const cfg = parseRawGameConfig({
+        ...defaultGameConfig,
+        positionFormat: {
+          rules: defaultGameConfig.positionFormat.rules,
+          exactOverrides: invalidOverrides,
+        },
+      });
+      expect(() => validateConfig(cfg)).toThrow(/exactOverrides/);
+    }
+  });
+});
